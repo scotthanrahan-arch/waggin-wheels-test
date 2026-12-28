@@ -45,20 +45,10 @@
     return out;
   }
   function fits(s) {
-    var days = d.days || [], part = d.part || [];
-    return (!days.length || days.indexOf(DAYS[s.t.getDay()]) > -1) && (!part.length || part.indexOf(s.t.getHours() < 12 ? 'Morning' : 'Afternoon') > -1);
+    // Customers tick what they definitely can't do, so those times are never offered.
+    return (d.nodays || []).indexOf(DAYS[s.t.getDay()]) < 0 && (d.nopart || []).indexOf(s.t.getHours() < 12 ? 'Morning' : 'Afternoon') < 0;
   }
-  function offer() {
-    var all = openings().filter(function (s) { return s.len >= Math.min(mins, 270); }), yes = all.filter(fits), sooner = [];
-    // First match more than a week away (or no match): also offer the closest sooner time.
-    if (!yes.length || yes[0].off > 7) {
-      var lim = yes.length ? yes[0].off : 99, days = d.days || [], part = d.part || [];
-      var miss = function (s) { return (part.length && part.indexOf(s.t.getHours() < 12 ? 'Morning' : 'Afternoon') < 0 ? 1 : 0) + (days.length && days.indexOf(DAYS[s.t.getDay()]) < 0 ? 1 : 0); };
-      sooner = all.filter(function (s) { return !fits(s) && s.off < lim; }).sort(function (a, b) { return miss(a) - miss(b) || a.off - b.off; }).slice(0, yes.length ? 1 : 4);
-      sooner.sort(function (a, b) { return a.t - b.t; });
-    }
-    return { yes: yes, sooner: sooner };
-  }
+  function offer() { return openings().filter(function (s) { return s.len >= Math.min(mins, 270) && fits(s); }); }
   var day = function (t) { return t.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }); };
   var hour = function (t) { return t.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }); };
   var picks = function () { return (d.picks || []).map(function (k) { return new Date(+k); }).sort(function (a, b) { return a - b; }); };
@@ -271,10 +261,19 @@
     });
   }
 
+  // ---- When step ----
+  if (page === 'AskTimes') {
+    var out = function (n) { return $$('input[name=' + n + ']').every(function (x) { return x.checked; }); };
+    $('a[href="request-6.html"]').addEventListener('click', function (e) {
+      if ((out('nodays') || out('nopart')) && !$('#when').value.trim()) { e.preventDefault(); $('#allout').hidden = false; $('#allout').scrollIntoView({ block: 'center' }); }
+    });
+    document.addEventListener('input', function () { $('#allout').hidden = true; });
+  }
+
   // ---- Pick times step ----
   if (page === 'AskPick') {
     var o = offer(), wrap = $('#slots'), shown = 4, picked = {};
-    var valid = {}; o.yes.concat(o.sooner).forEach(function (s) { valid[s.key] = 1; });
+    var valid = {}; o.forEach(function (s) { valid[s.key] = 1; });
     (d.picks || []).forEach(function (k) { if (valid[k]) picked[k] = 1; });
     var nextBtn = $('a[href="request-7.html"]'), bar = nextBtn.parentNode, tally = el('p', 'margin: 0; font-weight: 800; text-align: center'); tally.id = 'tally'; tally.setAttribute('role', 'status'); bar.prepend(tally);
     bar.style.cssText += '; position: sticky; bottom: 0; background: #ffffff; border-top: 2px solid #d9eeef; padding-top: 12px; padding-bottom: 16px';
@@ -295,15 +294,14 @@
     other.addEventListener('input', function () { d.other = other.value.trim(); save(); });
     var draw = function () {
       wrap.textContent = '';
-      if (!o.yes.length && !o.sooner.length) wrap.append(el('p', 'margin: 0', 'That is a long visit, so Scott will find times for you.'));
-      if (o.yes.length) { wrap.append(head((d.days || []).length || (d.part || []).length ? 'Fits what you asked for' : 'Open times')); o.yes.slice(0, shown).forEach(function (s) { wrap.append(card(s)); }); }
-      if (o.yes.length > shown) { var m = el('button', '', 'Show more times'); m.type = 'button'; m.className = 'link'; m.addEventListener('click', function () { shown += 5; draw(); }); wrap.append(m); }
-      if (o.sooner.length) { wrap.append(head(o.yes.length ? 'Sooner, if you can be flexible' : 'Nothing open at those times, but we have these')); o.sooner.forEach(function (s) { wrap.append(card(s)); }); }
+      if (!o.length) wrap.append(el('p', 'margin: 0', 'Nothing open is left after the times you ruled out. Go back and untick one, or tell us what would work.'));
+      if (o.length) { wrap.append(head('Open times')); o.slice(0, shown).forEach(function (s) { wrap.append(card(s)); }); }
+      if (o.length > shown) { var m = el('button', '', 'Show more times'); m.type = 'button'; m.className = 'link'; m.addEventListener('click', function () { shown += 5; draw(); }); wrap.append(m); }
       wrap.append(none, other);
     };
     noneBox.addEventListener('change', function () { d.none = noneBox.checked; other.hidden = !d.none; if (d.none) { picked = {}; draw(); other.focus(); } keep(); });
     // Show enough rows that times ticked earlier stay visible.
-    o.yes.forEach(function (s, i) { if (picked[s.key] && i >= shown) shown = i + 1; });
+    o.forEach(function (s, i) { if (picked[s.key] && i >= shown) shown = i + 1; });
     draw(); keep();
     $('a[href="request-7.html"]').addEventListener('click', function (e) { if (!d.picks.length && !d.none) { e.preventDefault(); var n = $('#need'); n.hidden = false; n.scrollIntoView({ block: 'center' }); } });
   }
@@ -331,7 +329,7 @@
   if (page === 'Review') {
     var real = !!(d.pname || (d.pets || []).length || d.nm || (d.picks || []).length), r = d;
     if (!real) {
-            r = { pname: 'Biscuit', nm: 'Jane Smith', ph: '(845) 555-0100', addr: '12 Example St, Beacon', kind: 'Dog', breed: 'Goldendoodle', wt: '45', age: '3 years', svc: 'Full groom', notes: 'Hates the dryer', days: ['Mon', 'Wed'], part: ['Afternoon'] };
+            r = { pname: 'Biscuit', nm: 'Jane Smith', ph: '(845) 555-0100', addr: '12 Example St, Beacon', kind: 'Dog', breed: 'Goldendoodle', wt: '45', age: '3 years', svc: 'Full groom', notes: 'Hates the dryer', nodays: ['Tue', 'Fri'], nopart: ['Morning'], when: 'After 1 is best' };
       d = r; d.picks = openings().filter(function (s) { return s.len >= 90 && fits(s); }).slice(0, 3).map(function (s) { return s.key; });
     }
     count(); var pet = up(names()), are = herd.length > 1 ? ' are' : ' is', svcs = herd.map(function (p, i) { return (herd.length > 1 ? (p.pname || 'Pet') + ': ' : '') + (p.svc || 'Not sure') + (qs[i].size && !qs[i].cat ? ', ' + qs[i].size : ''); }).join('; '), who = (r.nm || 'Customer').split(' ')[0];
@@ -350,7 +348,8 @@
       dbox.append(el('div', 'font-weight: 800', r.known ? 'Different from MoeGo' : 'This phone number is already in MoeGo. Same person?'));
       diff.forEach(function (x) { var p = el('div', 'padding-top: 8px'); p.append(el('div', 'font-weight: 800', x[0]), el('div', '', 'They typed: ' + x[1]), el('div', '', 'MoeGo has: ' + x[2])); dbox.append(p); });
     }
-    $('#r-pref').textContent = 'Asked for: ' + ((r.days || []).join(', ') || 'any day') + '; ' + ((r.part || []).join(' or ').toLowerCase() || 'any time') + '.';
+    var cant = (r.nodays || []).concat((r.nopart || []).map(function (x) { return x.toLowerCase() + 's'; }));
+    $('#r-pref').textContent = (cant.length ? "Can't do: " + cant.join(', ') + '.' : 'No days or times ruled out.') + (r.when ? ' They wrote: "' + r.when + '"' : '');
     if (real) {
       var ph = $('#r-photo'), proto = $('img', ph), shots = herd.filter(function (p) { return p.photo; }); ph.textContent = ''; ph.style.cssText = 'display: flex; flex-direction: column; gap: 8px';
       shots.forEach(function (p) { var m = proto.cloneNode(); m.src = p.photo; m.alt = 'Photo of ' + (p.pname || 'the pet'); ph.append(m); });

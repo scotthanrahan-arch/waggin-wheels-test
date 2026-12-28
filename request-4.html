@@ -13,6 +13,9 @@ summary::-webkit-details-marker{display:none}
 .tick{display:flex;align-items:center;gap:12px;min-height:56px;box-sizing:border-box;padding:10px 14px;border:2px solid #7d9a9d;border-radius:8px;cursor:pointer;background:#ffffff}
 .tick input{width:22px;height:22px;margin:0;flex:none;accent-color:#0f7b86}
 .tick:has(input:checked){border-color:#0f7b86;background:#d9eeef}
+.nope:has(input:checked){border-color:#10262a;background:#e4e8e8}
+.nope:has(input:checked) span{text-decoration:line-through}
+.nope input{accent-color:#10262a}
 .tick:has(input:focus-visible){outline:3px solid #f5a623;outline-offset:2px}
 #hits{list-style:none;margin:6px 0 0;padding:0;border:2px solid #7d9a9d;border-radius:8px;background:#ffffff;overflow:hidden}
 #hits li{min-height:52px;box-sizing:border-box;padding:10px 14px;cursor:pointer;line-height:1.35;border-top:1px solid #d9eeef}
@@ -31,6 +34,6 @@ summary::-webkit-details-marker{display:none}
 <main style="flex: 1; padding: 28px 20px; display: flex; flex-direction: column; gap: 18px"><h1 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 34px; line-height: 1.05">What does Biscuit need?</h1><label style="display: flex; align-items: center; gap: 12px; min-height: 60px; box-sizing: border-box; padding: 10px 14px; border: 2px solid #7d9a9d; border-radius: 8px; cursor: pointer"><input type="radio" name="svc" style="width: 22px; height: 22px; margin: 0; flex: none; accent-color: #0f7b86"><span style="flex: 1; font-weight: 800">Bath only</span><span>from $125</span></label><label style="display: flex; align-items: center; gap: 12px; min-height: 60px; box-sizing: border-box; padding: 10px 14px; border: 2px solid #7d9a9d; border-radius: 8px; cursor: pointer"><input type="radio" name="svc" style="width: 22px; height: 22px; margin: 0; flex: none; accent-color: #0f7b86"><span style="flex: 1; font-weight: 800">Full groom</span><span>from $165</span></label><label style="display: flex; align-items: center; gap: 12px; min-height: 60px; box-sizing: border-box; padding: 10px 14px; border: 2px solid #7d9a9d; border-radius: 8px; cursor: pointer"><input type="radio" name="svc" style="width: 22px; height: 22px; margin: 0; flex: none; accent-color: #0f7b86"><span style="flex: 1; font-weight: 800">Not sure, help me choose</span><span></span></label><p style="margin: 0">A full groom is a bath plus a haircut.</p><div style="display: flex; flex-direction: column; gap: 6px"><label for="notes" style="font-weight: 800">Anything we should know?</label><textarea id="notes" rows="4" placeholder="Nervous, matted, bites, hates the dryer..." style="box-sizing: border-box; width: 100%; min-height: 56px; padding: 12px 14px; border: 2px solid #7d9a9d; border-radius: 8px; background: #ffffff; color: #10262a; font: inherit; font-size: 18px; resize: vertical"></textarea></div></main>
 <div style="padding: 0 20px 24px; display: flex; flex-direction: column; gap: 6px"><a href="request-5.html" style="display: flex; justify-content: center; align-items: center; min-height: 56px; background: #f5a623; color: #10262a; border-radius: 8px; font-weight: 800; font-size: 19px; text-decoration: none">Next</a></div></div>
 
-<script src="app.js?v=6"></script>
+<script src="app.js?v=7"></script>
 </body>
 </html>
