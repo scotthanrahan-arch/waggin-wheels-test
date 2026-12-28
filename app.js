@@ -51,6 +51,124 @@
   var hour = function (t) { return t.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }); };
   var picks = function () { return (d.picks || []).map(function (k) { return new Date(+k); }).sort(function (a, b) { return a - b; }); };
 
+  // ---- Address step ----
+  // Towns we always accept, by ZIP: Scott's list, then towns whose center is a 25 minute drive or less.
+  var OKZIP = '12508 12590 12533 12524 10516 12542 12550 12551 12552 12555 12553 ' + '12527 12512 12537 12584 12543 12518 12520 12586 12575 12549 12577 12547 10953 12511';
+  var OKTOWN = /(^|[\s,])(beacon|wappingers( falls)?|hopewell( junction| jct)?|fishkill|cold spring|marlboro|newburgh|new windsor|glenham|chelsea|hughsonville|vails gate|maybrook|cornwall([ -]on[ -]hudson)?|walden|rock tavern|montgomery|salisbury mills|milton|mountainville)[\s,]*(ny|n\.y\.|new york)?[\s,]*$/i;
+  var LIMIT = 25, FROM = '-73.9696,41.5048'; // Beacon City Hall stands in for the real starting point on this public test page.
+  var okZip = function (z) { return !!z && OKZIP.indexOf(z) > -1; };
+  function getJSON(u) {
+    var c = new AbortController(), t = setTimeout(function () { c.abort(); }, 7000);
+    return fetch(u, { signal: c.signal, referrerPolicy: 'no-referrer' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).finally(function () { clearTimeout(t); });
+  }
+  // Post office town names, so 12533 reads Hopewell Junction instead of East Fishkill.
+  var POST = { 12508: 'Beacon', 12590: 'Wappingers Falls', 12533: 'Hopewell Junction', 12524: 'Fishkill', 10516: 'Cold Spring', 12542: 'Marlboro', 12550: 'Newburgh', 12553: 'New Windsor', 12518: 'Cornwall', 12586: 'Walden', 12589: 'Wallkill', 12582: 'Stormville', 12601: 'Poughkeepsie', 12603: 'Poughkeepsie', 10524: 'Garrison' };
+  var PLAIN = /^(st|street|ave|avenue|rd|road|dr|drive|ln|lane|ct|court|pl|place|way|blvd|cir|circle|ter|terrace|new|north|south|east|west|the|n|s|e|w)$/i;
+  function lookup(text) {
+    var words = text.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').trim().split(/\s+/).slice(1).filter(function (w, i) { return !PLAIN.test(w) && (i === 0 || w.length > 2); });
+    var alike = function (st) { return !words.length || st.toLowerCase().split(/[^a-z0-9]+/).some(function (x) { return x && words.some(function (w) { var n = Math.min(4, w.length); return x.slice(0, n) === w.slice(0, n); }); }); };
+    var num = (text.match(/^\s*(\d+[a-z]?)\s+\S/i) || [])[1];
+    return getJSON('https://photon.komoot.io/api/?limit=10&lang=en&countrycode=US&lat=41.505&lon=-73.965&q=' + encodeURIComponent(text)).then(function (j) {
+      var seen = {}, out = [];
+      j.features.forEach(function (f) {
+        var p = f.properties, st = p.street || (p.type === 'street' || p.osm_key === 'highway' ? p.name : ''), exact = p.housenumber && (!num || p.housenumber.toLowerCase() === num.toLowerCase());
+        if (!st || !(p.housenumber || num) || !alike(st)) return;
+        // The map knows the street but not every house number, so keep the number the customer typed.
+        var a = { line: (exact ? p.housenumber : num) + ' ' + st, city: POST[(p.postcode || '').slice(0, 5)] || p.city || p.town || p.village || p.district || p.county || '', state: p.state === 'New York' ? 'NY' : p.state || '', zip: (p.postcode || '').slice(0, 5), lon: f.geometry.coordinates[0], lat: f.geometry.coordinates[1], exact: !!exact };
+        a.label = a.line + ', ' + [a.city, (a.state + ' ' + a.zip).trim()].filter(Boolean).join(', ');
+        var k = (a.line + a.zip).toLowerCase(); if (!seen[k]) { seen[k] = 1; out.push(a); }
+      });
+      // Nearby matches first; far ones only when nothing nearby fits.
+      var near = out.filter(function (a) { return Math.abs(a.lat - 41.505) < 0.6 && Math.abs(a.lon + 73.965) < 0.8; });
+      return (near.length ? near : out).sort(function (a, b) { return b.exact - a.exact; }).slice(0, 5);
+    });
+  }
+  // Answers { ok, why }. A failed drive check never turns a customer away; Scott sees a note instead.
+  function serves(a) {
+    if (okZip(a.zip)) return Promise.resolve({ ok: true, why: '' });
+    if (a.lon == null) return Promise.resolve({ ok: true, why: 'Check the drive, we could not measure it' });
+    return getJSON('https://router.project-osrm.org/route/v1/driving/' + FROM + ';' + a.lon + ',' + a.lat + '?overview=false').then(function (j) {
+      if (j.code !== 'Ok') throw new Error(j.code);
+      var m = Math.round(j.routes[0].duration / 60); return { ok: m <= LIMIT, why: m + ' min drive', min: m };
+    }).catch(function () { return { ok: true, why: 'Check the drive, we could not measure it' }; });
+  }
+  // Made-up customers for the test page. The real list is never put in this file.
+  var FAKE = [
+    { ph: '8455550142', ln: 'sample', nm: 'Jane Sample', town: 'Beacon', addr: '12 Example St, Beacon, NY 12508', pets: [{ kind: 'Dog', pname: 'Biscuit', breed: 'Goldendoodle', wt: '45', age: '4 years', svc: 'Full groom', last: 'Full groom in October' }, { kind: 'Cat', pname: 'Olive', breed: 'Maine Coon', wt: '14', age: '7 years', svc: 'Wet bath and haircut', last: 'Wet bath and haircut in August' }] },
+    { ph: '8455550163', ln: 'example', nm: 'Pat Example', town: 'Poughkeepsie', addr: '9 Sample Rd, Poughkeepsie, NY 12603', pets: [{ kind: 'Dog', pname: 'Moose', breed: 'Bernese Mountain Dog', wt: '90', age: '3 years', svc: 'Bath only', last: 'Bath in November' }] }
+  ];
+  if (page === 'AskAddress') {
+    var inp = $('#addr'), hits = $('#hits'), msg = $('#amsg'), next = $('a[href="request-2.html"]'), list = [], at = -1, timer, turn = 0, busy = false;
+    var say = function (t) { msg.textContent = t || ''; msg.hidden = !t; if (t) msg.scrollIntoView({ block: 'center' }); };
+    var shut = function () { hits.hidden = true; at = -1; inp.setAttribute('aria-expanded', 'false'); inp.removeAttribute('aria-activedescendant'); };
+    var mark = function (i) { at = i; $$('li[role=option]', hits).forEach(function (l, k) { l.setAttribute('aria-selected', String(k === i)); }); inp.setAttribute('aria-activedescendant', 'hit' + i); };
+    var refuse = function (r) { say("Sorry, we do not serve that address." + (r && r.min ? ' It is about ' + r.min + ' minutes from us, and we stay within ' + LIMIT + '.' : '')); };
+    var judge = function (a) { var me = ++turn; return serves(a).then(function (r) { if (me !== turn) return null; d.area = r.why; d.place.ok = r.ok; save(); if (r.ok) say(''); else refuse(r); return r; }); };
+    var choose = function (a) { turn++; inp.value = d.addr = a.label; d.place = a; save(); shut(); return judge(a); };
+    var draw = function () {
+      hits.textContent = ''; if (!list.length) { shut(); return; }
+      list.forEach(function (a, i) {
+        var l = el('li'); l.id = 'hit' + i; l.setAttribute('role', 'option'); l.setAttribute('aria-selected', 'false');
+        l.append(el('span', 'display: block; font-weight: 800', a.line), el('span', 'display: block', a.label.slice(a.line.length + 2)));
+        l.addEventListener('mousedown', function (e) { e.preventDefault(); }); l.addEventListener('click', function () { choose(a); }); hits.append(l);
+      });
+      var n = el('li', '', 'Addresses from OpenStreetMap'); n.className = 'note'; n.setAttribute('role', 'presentation'); hits.append(n);
+      hits.hidden = false; at = -1; inp.setAttribute('aria-expanded', 'true');
+    };
+    inp.value = d.known ? '' : d.addr || '';
+    inp.addEventListener('input', function () {
+      var t = inp.value.trim(), me = ++turn; d.addr = t; delete d.place; delete d.area; save(); say(''); clearTimeout(timer);
+      if (t.length < 5) { list = []; shut(); return; }
+      timer = setTimeout(function () { lookup(t).then(function (r) { if (me === turn) { list = r; draw(); } }).catch(function () { if (me === turn) { list = []; shut(); } }); }, 250);
+    });
+    inp.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') shut();
+      else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && !hits.hidden) { e.preventDefault(); mark((at + (e.key === 'ArrowDown' ? 1 : -1) + list.length + (at < 0 && e.key === 'ArrowUp' ? 1 : 0)) % list.length); }
+      else if (e.key === 'Enter') { e.preventDefault(); if (at > -1 && !hits.hidden) choose(list[at]); else next.click(); }
+    });
+    inp.addEventListener('blur', function () { setTimeout(shut, 150); });
+    next.addEventListener('click', function (e) {
+      e.preventDefault(); if (busy) return;
+      var go = function (p) { location.href = p; };
+      if (d.known) { if (!d.petset) { say('Pick which pet this is for.'); return; } go(d.petset === 'new' ? 'request-2.html' : 'request-4.html'); return; }
+      var t = inp.value.trim(), zip = (t.match(/\b(\d{5})(-\d{4})?$/) || [])[1], job;
+      if (!/^\d+\S*\s+\S+/.test(t)) { say('Type your street address, starting with the house number.'); inp.focus(); return; }
+      if (d.place) job = 'ok' in d.place ? Promise.resolve({ ok: d.place.ok, why: d.area, min: parseInt(d.area, 10) || 0 }) : judge(d.place);
+      else if (okZip(zip) || (!zip && OKTOWN.test(t))) job = Promise.resolve({ ok: true, why: '' });
+      else if (zip && !/^(10[5-9]|12[4-7])/.test(zip)) job = Promise.resolve({ ok: false });
+      else if (zip) job = lookup(t).catch(function () { return []; }).then(function (r) { return serves(r.filter(function (a) { return a.zip === zip; })[0] || {}); });
+      else { say('Tap your address in the list, or add your town and ZIP code.'); inp.focus(); return; }
+      busy = true; next.setAttribute('aria-busy', 'true'); var was = next.textContent; next.textContent = 'Checking your address...';
+      job.then(function (r) { busy = false; next.removeAttribute('aria-busy'); next.textContent = was; if (!r) return; d.area = r.why; save(); if (r.ok) go('request-2.html'); else refuse(r); });
+    });
+
+    // Current customers
+    var hello = $('#hello'), clear = function () { ['known', 'petset', 'nm', 'ph', 'addr', 'place', 'area', 'kind', 'pname', 'breed', 'wt', 'age', 'svc', 'photo', 'lastv'].forEach(function (k) { delete d[k]; }); save(); };
+    var welcome = function () {
+      var c = FAKE.filter(function (x) { return x.ph === d.known; })[0]; if (!c) { delete d.known; save(); return; }
+      $('#known').hidden = $('#newaddr').hidden = true; hello.hidden = false; hello.textContent = ''; hello.style.cssText = 'display: flex; flex-direction: column; gap: 10px'; say('');
+      hello.append(el('h2', 'margin: 0; font-size: 20px; font-weight: 800', 'Welcome back, ' + c.nm.split(' ')[0] + '!'), el('p', 'margin: 0', 'We have your address in ' + c.town + '. Who is this visit for?'));
+      c.pets.concat([null]).forEach(function (p) {
+        var l = el('label'), i = el('input'), tx = el('span', 'flex: 1; line-height: 1.35'); l.className = 'tick'; i.type = 'radio'; i.name = 'mypet'; i.checked = d.petset === (p ? p.pname : 'new');
+        tx.append(el('span', 'display: block; font-weight: 800', p ? p.pname : 'A new pet')); if (p) tx.append(el('span', 'display: block', p.breed + '. Last time: ' + p.last.charAt(0).toLowerCase() + p.last.slice(1)));
+        i.addEventListener('change', function () { delete d.photo; ['kind', 'pname', 'breed', 'wt', 'age', 'svc'].forEach(function (k) { if (p) d[k] = p[k]; else delete d[k]; }); d.petset = p ? p.pname : 'new'; d.lastv = p ? p.last : ''; say(''); save(); });
+        l.append(i, tx); hello.append(l);
+      });
+      var no = el('button', '', 'Not you, or did you move? Start over'); no.type = 'button'; no.className = 'link'; no.addEventListener('click', function () { clear(); hello.hidden = true; inp.value = ''; $('#known').hidden = $('#newaddr').hidden = false; say(''); }); hello.append(no);
+    };
+    $('#kopen').addEventListener('click', function () { var f = $('#kform'); f.hidden = !f.hidden; this.setAttribute('aria-expanded', String(!f.hidden)); if (!f.hidden) $('#kph').focus(); });
+    $('#kmsg').textContent = 'Test version: try (845) 555-0142 with last name Sample, or (845) 555-0163 with Example.';
+    var find = function () {
+      var p = $('#kph').value.replace(/\D/g, '').slice(-10), n = $('#kln').value.trim().toLowerCase(), c = FAKE.filter(function (x) { return x.ph === p && x.ln === n; })[0];
+      if (!c) { $('#kmsg').textContent = "We couldn't find that number and name together. Check them, or just type your address below."; return; }
+      clear(); d.known = c.ph; d.nm = c.nm; d.ph = '(' + p.slice(0, 3) + ') ' + p.slice(3, 6) + '-' + p.slice(6); d.addr = c.addr; save(); welcome();
+    };
+    $('#kfind').addEventListener('click', find);
+    ['#kph', '#kln'].forEach(function (x) { $(x).addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); find(); } }); });
+    if (d.known) welcome();
+    return;
+  }
+
   // ---- Service step ----
   if (page === 'AskService') {
     var all = $$('input[name=svc]'), first = all[0].closest('label'), last = all[all.length - 1].closest('label'), box = first.parentNode;
@@ -125,8 +243,8 @@
       d = r; d.picks = openings().filter(function (s) { return s.len >= 90 && fits(s); }).slice(0, 3).map(function (s) { return s.key; });
     }
     var z = quote(r), pet = r.pname || 'Pet', who = (r.nm || 'Customer').split(' ')[0];
-    $('#r-tag').textContent = real ? 'New request, from your test' : 'New request, example data';
-    $('#r-pet').textContent = pet; $('#r-name').textContent = r.nm || 'No name given'; $('#r-phone').textContent = r.ph || 'No number given'; $('#r-addr').textContent = r.addr || 'No address given';
+    $('#r-tag').textContent = real && d.known ? 'Current client, from your test' + (d.lastv ? '. Last visit: ' + d.lastv.charAt(0).toLowerCase() + d.lastv.slice(1) : '') : real ? 'New client, from your test' : 'New request, example data';
+    $('#r-pet').textContent = pet; $('#r-name').textContent = r.nm || 'No name given'; $('#r-phone').textContent = r.ph || 'No number given'; $('#r-addr').textContent = (r.addr || 'No address given') + (r.area ? ' (' + r.area + ')' : '');
     $('#r-notes').textContent = r.notes || 'none';
     $('#r-pref').textContent = 'Asked for: ' + ((r.days || []).join(', ') || 'any day') + '; ' + ((r.part || []).join(' or ').toLowerCase() || 'any time') + '.';
     if (real) { var ph = $('#r-photo'); if (r.photo) { $('img', ph).src = r.photo; $('img', ph).alt = 'Photo the customer added'; } else ph.replaceChildren(el('div', 'padding: 18px; background: #d9eeef; border-radius: 8px', 'No photo added')); }
