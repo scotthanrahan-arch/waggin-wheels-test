@@ -1,2 +1,2 @@
-// The public website. Build with "python3 live/make.py" first. Not published yet.
+// The public website. Build with "python3 live/make.py" first. LIVE at https://wagginwheels.pet since Dec 28 2026. The domain is connected in the Cloudflare dashboard, so check the site still opens there after each deploy.
 { "name": "waggin-wheels-site", "compatibility_date": "2026-12-01", "assets": { "directory": "./dist", "not_found_handling": "404-page" }, "workers_dev": true }
