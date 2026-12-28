@@ -1,0 +1,2 @@
+// The public website. Build with "python3 live/make.py" first. Not published yet.
+{ "name": "waggin-wheels-site", "compatibility_date": "2026-12-01", "assets": { "directory": "./dist", "not_found_handling": "404-page" }, "workers_dev": true }
