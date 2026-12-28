@@ -114,10 +114,31 @@
       var m = Math.round(j.routes[0].duration / 60); return { ok: m <= LIMIT, why: m + ' min drive', min: m };
     }).catch(function () { return { ok: true, why: 'Check the drive, we could not measure it' }; });
   }
+  // Names on file are often nicknames, misspelled, or a town in place of a last name. So the phone number finds
+  // the customer, and the typed name only has to resemble one part of the name on file.
+  var NICK = 'elizabeth liz beth lizzie betsy eliza|william bill will billy liam|robert bob rob bobby|richard rick rich dick|michael mike mikey|katherine kathy kate katie cathy catherine kathryn katherine|margaret maggie peggy meg|james jim jimmy jamie|john jack johnny jon jonathan|joseph joe joey|christopher chris topher|christine christina chris tina chrissy|jennifer jen jenny|patricia pat patty trish tricia|patrick pat|susan sue susie suzanne|deborah deb debbie debra|barbara barb|steven steve stephen|anthony tony|thomas tom tommy|daniel dan danny|david dave|matthew matt|andrew drew andy|edward ed eddie ted|theodore ted theo|alexander alex|alexandra alex sandra lexi|samantha sam|samuel sam|nicholas nick|nicole nikki|rebecca becky becca|victoria vicky tori|kimberly kim|pamela pam|cynthia cindy|jacqueline jackie|jessica jess|melissa missy mel|timothy tim|gregory greg|kenneth ken|ronald ron|donald don|charles charlie chuck|lawrence larry|gerald jerry|abigail abby|amanda mandy|theresa terry teresa tess|virginia ginny|dorothy dot|francis frank fran|frances fran|benjamin ben|joshua josh|zachary zach zack|vincent vinny vince'.split('|').map(function (x) { return x.split(' '); });
+  var PLACES = /^(beacon|newburgh|fishkill|wappingers|falls|hopewell|junction|poughkeepsie|wallkill|cold|spring|marlboro|windsor|new|stormville|garrison|cornwall|walden)$/;
+  var parts = function (n) { return (n || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f'\u2019.]/g, '').split(/[^a-z]+/).filter(function (w) { return w.length > 1; }); };
+  function edits(a, b) {
+    var row = [], i, j; for (j = 0; j <= b.length; j++) row[j] = j;
+    for (i = 1; i <= a.length; i++) { var diag = row[0]; row[0] = i; for (j = 1; j <= b.length; j++) { var up1 = row[j]; row[j] = Math.min(up1 + 1, row[j - 1] + 1, diag + (a[i - 1] === b[j - 1] ? 0 : 1)); diag = up1; } }
+    return row[b.length];
+  }
+  function near(a, b) {
+    if (a === b) return true; var s = Math.min(a.length, b.length);
+    if (s >= 3 && (a.indexOf(b) === 0 || b.indexOf(a) === 0)) return true;
+    if (NICK.some(function (g) { return g.indexOf(a) > -1 && g.indexOf(b) > -1; })) return true;
+    return s >= 4 && edits(a, b) <= (s >= 7 ? 2 : 1);
+  }
+  function nameFits(typedName, onFile) {
+    var f = parts(onFile), real = f.filter(function (w) { return !PLACES.test(w); });
+    return parts(typedName).some(function (a) { return (real.length ? real : f).some(function (b) { return near(a, b); }); });
+  }
+  var byPhone = function (p) { p = (p || '').replace(/\D/g, '').slice(-10); return FAKE.filter(function (x) { return x.ph === p; })[0]; };
   // Made-up customers for the test page. The real list is never put in this file.
   var FAKE = [
-    { ph: '8455550142', ln: 'sample', nm: 'Jane Sample', town: 'Beacon', addr: '12 Example St, Beacon, NY 12508', pets: [{ kind: 'Dog', pname: 'Biscuit', breed: 'Goldendoodle', wt: '45', age: '4 years', svc: 'Full groom', last: 'Full groom in October' }, { kind: 'Cat', pname: 'Olive', breed: 'Maine Coon', wt: '14', age: '7 years', svc: 'Wet bath and haircut', last: 'Wet bath and haircut in August' }] },
-    { ph: '8455550163', ln: 'example', nm: 'Pat Example', town: 'Poughkeepsie', addr: '9 Sample Rd, Poughkeepsie, NY 12603', pets: [{ kind: 'Dog', pname: 'Moose', breed: 'Bernese Mountain Dog', wt: '90', age: '3 years', svc: 'Bath only', last: 'Bath in November' }] }
+    { ph: '8455550142', nm: 'Jane Sample', town: 'Beacon', addr: '12 Example St, Beacon, NY 12508', pets: [{ kind: 'Dog', pname: 'Biscuit', breed: 'Goldendoodle', wt: '45', age: '4 years', svc: 'Full groom', last: 'Full groom in October' }, { kind: 'Cat', pname: 'Olive', breed: 'Maine Coon', wt: '14', age: '7 years', svc: 'Wet bath and haircut', last: 'Wet bath and haircut in August' }] },
+    { ph: '8455550163', nm: 'Morgan Fishkill', town: 'Poughkeepsie', addr: '9 Sample Rd, Poughkeepsie, NY 12603', pets: [{ kind: 'Dog', pname: 'Moose', breed: 'Bernese Mountain Dog', wt: '90', age: '3 years', svc: 'Bath only', last: 'Bath in November' }] }
   ];
   if (page === 'AskAddress') {
     var inp = $('#addr'), hits = $('#hits'), msg = $('#amsg'), next = $('a[href="request-2.html"]'), list = [], at = -1, timer, turn = 0, busy = false;
@@ -125,7 +146,7 @@
     var shut = function () { hits.hidden = true; at = -1; inp.setAttribute('aria-expanded', 'false'); inp.removeAttribute('aria-activedescendant'); };
     var mark = function (i) { at = i; $$('li[role=option]', hits).forEach(function (l, k) { l.setAttribute('aria-selected', String(k === i)); }); inp.setAttribute('aria-activedescendant', 'hit' + i); };
     var refuse = function (r) { say("Sorry, we do not serve that address." + (r && r.min ? ' It is about ' + r.min + ' minutes from us, and we stay within ' + LIMIT + '.' : '') + ' Already a customer? Tap "Find me" below and we will keep coming to you.'); };
-    var judge = function (a) { var me = ++turn; return serves(a).then(function (r) { if (me !== turn) return null; d.area = r.why; d.place.ok = r.ok; save(); if (r.ok) say(''); else refuse(r); return r; }); };
+    var judge = function (a) { var me = ++turn; return serves(a).then(function (r) { if (me !== turn) return null; if (d.maybe) r.ok = true; d.area = r.why; d.place.ok = r.ok; save(); if (r.ok) say(''); else refuse(r); return r; }); };
     var choose = function (a) { turn++; inp.value = d.addr = a.label; d.place = a; save(); shut(); return judge(a); };
     var draw = function () {
       hits.textContent = ''; if (!list.length) { shut(); return; }
@@ -161,11 +182,11 @@
       else if (zip) job = lookup(t).catch(function () { return []; }).then(function (r) { return serves(r.filter(function (a) { return a.zip === zip; })[0] || {}); });
       else { say('Tap your address in the list, or add your town and ZIP code.'); inp.focus(); return; }
       busy = true; next.setAttribute('aria-busy', 'true'); var was = next.textContent; next.textContent = 'Checking your address...';
-      job.then(function (r) { busy = false; next.removeAttribute('aria-busy'); next.textContent = was; if (!r) return; d.area = r.why; save(); if (r.ok) go('request-2.html'); else refuse(r); });
+      job.then(function (r) { busy = false; next.removeAttribute('aria-busy'); next.textContent = was; if (!r) return; if (d.maybe) r.ok = true; d.area = r.why; save(); if (r.ok) go('request-2.html'); else refuse(r); });
     });
 
     // Current customers
-    var hello = $('#hello'), clear = function () { ['known', 'addnew', 'pets', 'nm', 'ph', 'addr', 'place', 'area'].concat(PET).forEach(function (k) { delete d[k]; }); save(); };
+    var hello = $('#hello'), clear = function () { ['known', 'addnew', 'maybe', 'pets', 'nm', 'ph', 'addr', 'place', 'area'].concat(PET).forEach(function (k) { delete d[k]; }); save(); };
     var mode = function (m) {
       var back = m === 'back', found = !!d.known; d.who = m; save();
       $('#known').hidden = !back || found; $('#newaddr').hidden = $('#toback').hidden = back; hello.hidden = !found; next.hidden = back && !found;
@@ -173,7 +194,7 @@
     };
     var welcome = function () {
       var c = FAKE.filter(function (x) { return x.ph === d.known; })[0]; if (!c) { delete d.known; save(); return; }
-      mode('back'); $('h1').textContent = 'Welcome back, ' + c.nm.split(' ')[0] + '!'; hello.textContent = ''; hello.style.cssText = 'display: flex; flex-direction: column; gap: 10px'; say('');
+      mode('back'); $('h1').textContent = 'Welcome back, ' + up(d.nm.split(' ')[0]) + '!'; hello.textContent = ''; hello.style.cssText = 'display: flex; flex-direction: column; gap: 10px'; say('');
       hello.append(el('p', 'margin: 0', 'We have your address in ' + c.town + '. Who are we grooming? Pick all that apply.'));
       c.pets.concat([null]).forEach(function (p) {
         var l = el('label'), i = el('input'), tx = el('span', 'flex: 1; line-height: 1.35'); l.className = 'tick'; i.type = 'checkbox'; i.name = 'mypet'; var mine = function (x) { return x.file && x.pname === p.pname; }; i.checked = p ? (d.pets || []).some(mine) : !!d.addnew;
@@ -187,19 +208,24 @@
       });
       var no = el('button', '', 'Not you, or did you move? Start over'); no.type = 'button'; no.className = 'link'; no.addEventListener('click', function () { clear(); inp.value = ''; mode('new'); }); hello.append(no);
     };
-    $('#toback').addEventListener('click', function () { mode('back'); $('#kph').focus(); });
+    $('#toback').addEventListener('click', function () { delete d.maybe; mode('back'); $('#kph').focus(); });
     $('#tonew').addEventListener('click', function () { mode('new'); inp.focus(); });
-    $('#kmsg').textContent = 'Test version: try (845) 555-0142 with last name Sample, or (845) 555-0163 with Example.';
+    $('#kmsg').textContent = 'Test version: try (845) 555-0142 with Jane Sample. Or (845) 555-0163 with Morgan Lee, who is saved as Morgan Fishkill.';
     var find = function () {
-      var p = $('#kph').value.replace(/\D/g, '').slice(-10), n = $('#kln').value.trim().toLowerCase(), c = FAKE.filter(function (x) { return x.ph === p && x.ln === n; })[0];
-      if (!c) { $('#kmsg').textContent = "We couldn't find that number and name together. Check them, or enter your address instead."; return; }
-      clear(); d.known = c.ph; d.nm = c.nm; d.ph = '(' + p.slice(0, 3) + ') ' + p.slice(3, 6) + '-' + p.slice(6); d.addr = c.addr; save(); welcome();
+      var p = $('#kph').value.replace(/\D/g, '').slice(-10), n = $('#kfn').value.trim().replace(/\s+/g, ' '), c = byPhone(p);
+      if (p.length < 10 || parts(n).length < 2) { $('#kmsg').textContent = 'Enter your mobile number and your first and last name.'; return; }
+      if (!c) { $('#kmsg').textContent = "We couldn't find that number. Try another number you may have given us, or enter your address instead."; return; }
+      if (n === n.toLowerCase() || n === n.toUpperCase()) n = n.toLowerCase().replace(/(^|[\s'-])[a-z]/g, function (x) { return x.toUpperCase(); });
+      clear(); d.nm = n; d.ph = '(' + p.slice(0, 3) + ') ' + p.slice(3, 6) + '-' + p.slice(6);
+      if (nameFits(n, c.nm)) { d.known = c.ph; d.addr = c.addr; save(); welcome(); return; }
+      // Right number, very different name: show nothing on file, carry on, and let Scott sort it out.
+      d.maybe = c.ph; save(); inp.value = ''; mode('new'); say('We need a little more to match you up. Enter your address and tell us about your pet, and Scott will connect it to your account.');
     };
     $('#kfind').addEventListener('click', find);
-    ['#kph', '#kln'].forEach(function (x) { $(x).addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); find(); } }); });
+    ['#kph', '#kfn'].forEach(function (x) { $(x).addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); find(); } }); });
     // The booking page links here with #new or #back.
     var tag = location.hash.slice(1); if (tag) history.replaceState(null, '', location.pathname + location.search);
-    if (tag === 'new' && d.known) { clear(); inp.value = ''; }
+    if (tag === 'new' && (d.known || d.maybe)) { clear(); inp.value = ''; }
     if (d.known) welcome(); else mode(tag || d.who || 'new');
     return;
   }
@@ -309,9 +335,21 @@
       d = r; d.picks = openings().filter(function (s) { return s.len >= 90 && fits(s); }).slice(0, 3).map(function (s) { return s.key; });
     }
     count(); var pet = up(names()), are = herd.length > 1 ? ' are' : ' is', svcs = herd.map(function (p, i) { return (herd.length > 1 ? (p.pname || 'Pet') + ': ' : '') + (p.svc || 'Not sure') + (qs[i].size && !qs[i].cat ? ', ' + qs[i].size : ''); }).join('; '), who = (r.nm || 'Customer').split(' ')[0];
-    $('#r-tag').textContent = real && d.known ? 'Current client, from your test' : real ? 'New client, from your test' : 'New request, example data';
+    $('#r-tag').textContent = real && d.known ? 'Current client, from your test' : real && byPhone(d.ph) ? 'Possible current client, from your test' : real ? 'New client, from your test' : 'New request, example data';
     $('#r-pet').textContent = pet; $('#r-name').textContent = r.nm || 'No name given'; $('#r-phone').textContent = r.ph || 'No number given'; $('#r-addr').textContent = (r.addr || 'No address given') + (r.area ? ' (' + r.area + ')' : '');
     $('#r-notes').textContent = r.notes || 'none';
+    // What the customer typed next to what is on file, whichever button they started with.
+    var file = real && byPhone(r.ph) || real && byPhone(r.known), flat = function (x) { return parts(x).join(' '); }, diff = [];
+    if (file) {
+      if (flat(file.nm) !== flat(r.nm)) diff.push(['Name', r.nm || 'nothing', file.nm]);
+      if (file.ph !== (r.ph || '').replace(/\D/g, '').slice(-10)) diff.push(['Phone', r.ph || 'nothing', '(' + file.ph.slice(0, 3) + ') ' + file.ph.slice(3, 6) + '-' + file.ph.slice(6)]);
+      if (!r.known && r.addr) diff.push(['Address', r.addr, file.addr]);
+    }
+    if (diff.length) {
+      var dbox = $('#r-diff'); dbox.hidden = false;
+      dbox.append(el('div', 'font-weight: 800', r.known ? 'Different from MoeGo' : 'This phone number is already in MoeGo. Same person?'));
+      diff.forEach(function (x) { var p = el('div', 'padding-top: 8px'); p.append(el('div', 'font-weight: 800', x[0]), el('div', '', 'They typed: ' + x[1]), el('div', '', 'MoeGo has: ' + x[2])); dbox.append(p); });
+    }
     $('#r-pref').textContent = 'Asked for: ' + ((r.days || []).join(', ') || 'any day') + '; ' + ((r.part || []).join(' or ').toLowerCase() || 'any time') + '.';
     if (real) {
       var ph = $('#r-photo'), proto = $('img', ph), shots = herd.filter(function (p) { return p.photo; }); ph.textContent = ''; ph.style.cssText = 'display: flex; flex-direction: column; gap: 8px';
