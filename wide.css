@@ -1,0 +1,77 @@
+/* Computer and tablet layout. Phones ignore everything inside the @media block, so the phone pages stay as they are.
+   !important is needed because the phone styles are written on the elements themselves. */
+.wr { display: contents }
+@media (min-width: 760px) {
+  body { --w: 1120px }
+  body[data-page="FAQ"], body[data-page="Blog"] { --w: 760px }
+  body > div { max-width: none !important; font-size: 18px !important }
+  body > div > header, body > div > footer { padding-inline: max(40px, calc((100% - 1120px) / 2)) !important }
+  body > div > section, .post { padding: 72px max(40px, calc((100% - var(--w)) / 2)) !important }
+  h1 { font-size: clamp(46px, 5.4vw, 68px) !important; line-height: 1 !important }
+  h2 { font-size: clamp(34px, 3.6vw, 44px) !important }
+
+  /* Menu across the top */
+  header summary { display: none !important }
+  header nav { position: static !important; display: flex !important; align-items: center; gap: clamp(14px, 2.2vw, 30px); padding: 0 !important; background: none !important }
+  header nav a { font-family: Figtree, system-ui, sans-serif !important; font-size: 17px !important; min-height: 44px !important; white-space: nowrap; text-underline-offset: 6px }
+  header nav a:hover { color: #ffffff; text-decoration: underline !important }
+  header nav a[href*="book"] { padding: 0 20px; border-radius: 8px; background: #f5a623; color: #10262a !important; text-decoration: none !important }
+
+  /* The bottom bar becomes a single Chat button in the corner */
+  nav[aria-label="Quick actions"] { position: fixed !important; right: 24px; bottom: 24px; display: block !important; padding: 0 !important; background: none !important }
+  nav[aria-label="Quick actions"] a { display: none !important }
+  nav[aria-label="Quick actions"] #chat:not([hidden]) { padding: 0 30px !important; background: #10262a !important; color: #ffffff !important; font-size: 18px !important; border: 2px solid #ffffff !important }
+
+  /* Page tops */
+  .pagetop { padding-top: 28px !important; padding-bottom: 56px !important }
+
+  /* Heading on the left, details on the right */
+  .split { display: grid !important; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 0 64px !important; align-items: start }
+  .split .wr { display: flex; flex-direction: column }
+  .split.gap .wr { gap: 14px }
+  .mid { align-items: center }
+
+  .hero { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 56px !important; align-items: center; padding-top: 0 !important; padding-bottom: 0 !important; min-height: 540px }
+  .hero .wr { display: flex; flex-direction: column; align-items: flex-start; gap: 24px; padding: 40px 0 }
+  .hero .wr > a { padding: 0 40px }
+  .hero > div:last-child { align-self: stretch; margin: 0 calc(-1 * max(40px, (100vw - 1120px) / 2)) 0 0 !important; position: relative; min-height: 540px }
+  .hero > div:last-child img { position: absolute; inset: 0; height: 100% !important }
+
+  .pairs { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px !important }
+  .pairs > h2, .pairs > :not([style*="grid"]) { grid-column: 1 / -1; padding: 0 !important }
+  .pairs > div { border-radius: 8px; overflow: hidden }
+
+  .four { grid-template-columns: repeat(4, minmax(0, 1fr)) !important }
+  .happy > h2 { padding: 0 !important }
+  .happy > div { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; border-radius: 8px; overflow: hidden }
+  .happy > div > div { grid-column: 1 / 3 !important; grid-row: 1 / 3 }
+  .happy > div > div img { height: 100% !important }
+
+  .quote { grid-template-columns: minmax(0, 4fr) minmax(0, 7fr) }
+  .quote > img { height: 380px !important }
+  .quote .wr p:first-child { font-size: 38px !important }
+
+  .sizes { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 44px 64px !important }
+  .sizes > :first-child, .sizes > p { grid-column: 1 / -1 }
+
+  .person { grid-template-columns: minmax(0, 4fr) minmax(0, 7fr) }
+
+  .post h2 { font-size: 34px !important }
+  .post h3 { font-size: 25px }
+  .post figure img { width: auto; max-height: 560px }
+  body[data-page="Blog"] h1 { font-size: 52px !important }
+  body[data-page="Blog"] section h2 { font-size: 32px !important }
+  body[data-page="Blog"] > div > section:not(.pagetop) { padding-block: 44px !important }
+
+  .talk { display: grid !important; grid-template-columns: 1fr auto auto auto; align-items: center; column-gap: 16px !important }
+  .talk h2 { grid-column: 1 } .talk p { grid-column: 1 }
+  .talk a, .talk button { grid-row: 1 / 3; padding: 0 28px !important; width: auto !important }
+  .talk a[href^="tel:"] { grid-column: 2 } .talk a[href^="sms:"] { grid-column: 3 } .talk button { grid-column: 4 }
+  #moego + p { margin-left: 0 !important }
+
+  body > div > footer { display: grid !important; grid-template-columns: repeat(3, auto); grid-template-rows: auto auto; grid-auto-flow: column; justify-content: space-between; align-items: center; gap: 4px 48px !important; padding-top: 40px !important; padding-bottom: 104px !important; font-size: 16px !important }
+}
+/* Tablets: the logo already links home, so drop Home to give the menu room */
+@media (min-width: 760px) and (max-width: 959px) { header nav a:first-child { display: none !important } }
+/* A computer usually can't send texts, so hide the Text buttons there */
+@media (min-width: 760px) and (hover: hover) and (pointer: fine) { a[href^="sms:"] { display: none !important } }
