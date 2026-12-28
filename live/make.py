@@ -29,6 +29,8 @@ s = s[:a] + '''<section style="background: #0f7b86; color: #ffffff; padding: 20p
 s = re.sub(r'<title>.*?</title>', '<title>Page not found | Waggin Wheels</title><meta name="robots" content="noindex">', s, count=1); s = re.sub(r'<link rel="canonical"[^>]*>|<meta property="og:[^>]*>', '', s).replace(' aria-current="page"', '')
 (dist / '404.html').write_text(s)
 (dist / '_redirects').write_text('/appointment /book 301\n/appointments /book 301\n/pics /gallery 301\n/contact /#contact 301\n/ols/* / 301\n/blog/f.rss /blog 301\n/blog/f.atom /blog 301\n/sitemap.website.xml /sitemap.xml 301\n')
+# Google should list wagginwheels.pet only, never the temporary Cloudflare address.
+(dist / '_headers').write_text('https://waggin-wheels-site.library-bar.workers.dev/*\n  X-Robots-Tag: noindex\n')
 (dist / 'robots.txt').write_text(f'User-agent: *\nAllow: /\n\nSitemap: {D}/sitemap.xml\n')
 (dist / 'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join(f'<url><loc>{u}</loc></url>\n' for u in urls) + '</urlset>\n')
 left = [str(f.relative_to(dist)) for f in dist.rglob('*.html') if f.name != '404.html' and 'noindex' in f.read_text() or re.search(r'href="(?!https?:)[^"]*\.html', f.read_text())]
