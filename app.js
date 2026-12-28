@@ -63,6 +63,16 @@
   var hour = function (t) { return t.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }); };
   var picks = function () { return (d.picks || []).map(function (k) { return new Date(+k); }).sort(function (a, b) { return a - b; }); };
 
+  // ---- Step counter. Returning customers skip the pet and photo steps. ----
+  function steps() {
+    var all = ['AskAddress', 'AskPet', 'AskPhoto', 'AskService', 'AskTimes', 'AskPick', 'AskContact'], short = d.who === 'back' && !d.addnew && (d.known || page === 'AskAddress');
+    var path = short ? all.filter(function (x) { return x !== 'AskPet' && x !== 'AskPhoto'; }) : all, n = path.indexOf(page); if (n < 0) return;
+    $('header span').textContent = (n + 1) + ' of ' + path.length;
+    var dots = $('header [aria-hidden]'), one = dots.children[0]; dots.replaceChildren.apply(dots, path.map(function (x, i) { var c = one.cloneNode(); c.style.background = i <= n ? '#f5a623' : '#4f9fa7'; return c; }));
+    if (short && page === 'AskService') $('header a').href = 'request-1.html';
+  }
+  steps();
+
   // ---- Address step ----
   // Towns we always accept, by ZIP: Scott's list, then towns whose center is a 25 minute drive or less.
   var OKZIP = '12508 12590 12533 12524 10516 12542 12550 12551 12552 12555 12553 ' + '12527 12512 12537 12584 12543 12518 12520 12586 12575 12549 12577 12547 10953 12511';
@@ -114,7 +124,7 @@
     var say = function (t) { msg.textContent = t || ''; msg.hidden = !t; if (t) msg.scrollIntoView({ block: 'center' }); };
     var shut = function () { hits.hidden = true; at = -1; inp.setAttribute('aria-expanded', 'false'); inp.removeAttribute('aria-activedescendant'); };
     var mark = function (i) { at = i; $$('li[role=option]', hits).forEach(function (l, k) { l.setAttribute('aria-selected', String(k === i)); }); inp.setAttribute('aria-activedescendant', 'hit' + i); };
-    var refuse = function (r) { say("Sorry, we do not serve that address." + (r && r.min ? ' It is about ' + r.min + ' minutes from us, and we stay within ' + LIMIT + '.' : '') + ' Already a customer? Use "Find me" above and we will keep coming to you.'); };
+    var refuse = function (r) { say("Sorry, we do not serve that address." + (r && r.min ? ' It is about ' + r.min + ' minutes from us, and we stay within ' + LIMIT + '.' : '') + ' Already a customer? Tap "Find me" below and we will keep coming to you.'); };
     var judge = function (a) { var me = ++turn; return serves(a).then(function (r) { if (me !== turn) return null; d.area = r.why; d.place.ok = r.ok; save(); if (r.ok) say(''); else refuse(r); return r; }); };
     var choose = function (a) { turn++; inp.value = d.addr = a.label; d.place = a; save(); shut(); return judge(a); };
     var draw = function () {
@@ -156,32 +166,41 @@
 
     // Current customers
     var hello = $('#hello'), clear = function () { ['known', 'addnew', 'pets', 'nm', 'ph', 'addr', 'place', 'area'].concat(PET).forEach(function (k) { delete d[k]; }); save(); };
+    var mode = function (m) {
+      var back = m === 'back', found = !!d.known; d.who = m; save();
+      $('#known').hidden = !back || found; $('#newaddr').hidden = $('#toback').hidden = back; hello.hidden = !found; next.hidden = back && !found;
+      $('h1').textContent = back ? 'Welcome back! Let\u2019s find you' : 'Where should the van go?'; say(''); steps();
+    };
     var welcome = function () {
       var c = FAKE.filter(function (x) { return x.ph === d.known; })[0]; if (!c) { delete d.known; save(); return; }
-      $('#known').hidden = $('#newaddr').hidden = true; hello.hidden = false; hello.textContent = ''; hello.style.cssText = 'display: flex; flex-direction: column; gap: 10px'; say('');
-      hello.append(el('h2', 'margin: 0; font-size: 20px; font-weight: 800', 'Welcome back, ' + c.nm.split(' ')[0] + '!'), el('p', 'margin: 0', 'We have your address in ' + c.town + '. Who are we grooming? Pick all that apply.'));
+      mode('back'); $('h1').textContent = 'Welcome back, ' + c.nm.split(' ')[0] + '!'; hello.textContent = ''; hello.style.cssText = 'display: flex; flex-direction: column; gap: 10px'; say('');
+      hello.append(el('p', 'margin: 0', 'We have your address in ' + c.town + '. Who are we grooming? Pick all that apply.'));
       c.pets.concat([null]).forEach(function (p) {
         var l = el('label'), i = el('input'), tx = el('span', 'flex: 1; line-height: 1.35'); l.className = 'tick'; i.type = 'checkbox'; i.name = 'mypet'; var mine = function (x) { return x.file && x.pname === p.pname; }; i.checked = p ? (d.pets || []).some(mine) : !!d.addnew;
         tx.append(el('span', 'display: block; font-weight: 800', p ? p.pname : 'A new pet')); if (p) tx.append(el('span', 'display: block', p.breed + '. Last time: ' + p.last.charAt(0).toLowerCase() + p.last.slice(1)));
         i.addEventListener('change', function () {
           if (!p) { d.addnew = i.checked; if (!i.checked) PET.forEach(function (k) { delete d[k]; }); }
           else { d.pets = (d.pets || []).filter(function (x) { return !mine(x); }); if (i.checked) { var y = { file: true }; Object.keys(p).forEach(function (k) { y[k] = p[k]; }); d.pets.push(y); } }
-          say(''); save();
+          say(''); save(); steps();
         });
         l.append(i, tx); hello.append(l);
       });
-      var no = el('button', '', 'Not you, or did you move? Start over'); no.type = 'button'; no.className = 'link'; no.addEventListener('click', function () { clear(); hello.hidden = true; inp.value = ''; $('#known').hidden = $('#newaddr').hidden = false; say(''); }); hello.append(no);
+      var no = el('button', '', 'Not you, or did you move? Start over'); no.type = 'button'; no.className = 'link'; no.addEventListener('click', function () { clear(); inp.value = ''; mode('new'); }); hello.append(no);
     };
-    $('#kopen').addEventListener('click', function () { var f = $('#kform'); f.hidden = !f.hidden; this.setAttribute('aria-expanded', String(!f.hidden)); if (!f.hidden) $('#kph').focus(); });
+    $('#toback').addEventListener('click', function () { mode('back'); $('#kph').focus(); });
+    $('#tonew').addEventListener('click', function () { mode('new'); inp.focus(); });
     $('#kmsg').textContent = 'Test version: try (845) 555-0142 with last name Sample, or (845) 555-0163 with Example.';
     var find = function () {
       var p = $('#kph').value.replace(/\D/g, '').slice(-10), n = $('#kln').value.trim().toLowerCase(), c = FAKE.filter(function (x) { return x.ph === p && x.ln === n; })[0];
-      if (!c) { $('#kmsg').textContent = "We couldn't find that number and name together. Check them, or just type your address below."; return; }
+      if (!c) { $('#kmsg').textContent = "We couldn't find that number and name together. Check them, or enter your address instead."; return; }
       clear(); d.known = c.ph; d.nm = c.nm; d.ph = '(' + p.slice(0, 3) + ') ' + p.slice(3, 6) + '-' + p.slice(6); d.addr = c.addr; save(); welcome();
     };
     $('#kfind').addEventListener('click', find);
     ['#kph', '#kln'].forEach(function (x) { $(x).addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); find(); } }); });
-    if (d.known) welcome();
+    // The booking page links here with #new or #back.
+    var tag = location.hash.slice(1); if (tag) history.replaceState(null, '', location.pathname + location.search);
+    if (tag === 'new' && d.known) { clear(); inp.value = ''; }
+    if (d.known) welcome(); else mode(tag || d.who || 'new');
     return;
   }
 
@@ -205,7 +224,7 @@
       box.insertBefore(g, first);
     });
     all.forEach(function (r) { r.closest('label').remove(); });
-    if (many) $('h1').textContent = 'What does each pet need?';
+    $('h1').textContent = d.known && !d.addnew ? 'Same as last time?' : many ? 'What does each pet need?' : $('h1').textContent;
     if (qs.every(function (z) { return z.cat; })) $$('p', box).forEach(function (p) { if (/full groom is/.test(p.textContent)) p.remove(); });
   }
 
@@ -234,7 +253,7 @@
     var nextBtn = $('a[href="request-7.html"]'), bar = nextBtn.parentNode, tally = el('p', 'margin: 0; font-weight: 800; text-align: center'); tally.id = 'tally'; tally.setAttribute('role', 'status'); bar.prepend(tally);
     bar.style.cssText += '; position: sticky; bottom: 0; background: #ffffff; border-top: 2px solid #d9eeef; padding-top: 12px; padding-bottom: 16px';
     var keep = function () { d.picks = Object.keys(picked); var c = d.picks.length;
-      tally.textContent = d.none ? 'Tell us what would work instead' : !c ? 'Pick 3 or more if you can' : c === 1 ? '1 time picked. Can you add a backup or two?' : c + ' times picked. Scott will book one.';
+      tally.textContent = d.none ? 'Tell us what would work instead' : !c ? 'Pick 2 or more if you can' : c === 1 ? '1 time picked. Can you add a backup?' : c + ' times picked. Scott will book one.';
       nextBtn.textContent = c > 1 ? 'Next with ' + c + ' times' : c ? 'Next with 1 time' : 'Next'; save(); if (d.picks.length || d.none) $('#need').hidden = true; };
     var card = function (s) {
       var l = el('label'); l.className = 'tick'; var i = el('input'); i.type = 'checkbox'; i.checked = !!picked[s.key];
@@ -268,6 +287,7 @@
     var b = $$('main div').filter(function (x) { return x.children.length === 3 && /Starting at/.test(x.textContent); })[0];
     var one = herd[0], z1 = qs[0], many2 = herd.length > 1;
     b.children[0].textContent = up(names()) + (!many2 && one.svc && !/Not sure/.test(one.svc) ? ', ' + low(one.svc) : '');
+    if (d.known) $('h1').textContent = 'Is this still the best number?';
     b.children[1].textContent = total ? 'Starting at $' + total : "We'll text you a price";
     b.children[2].textContent = (many2 ? join(herd.map(function (p, i) { return (p.pname || 'Your other pet') + (qs[i].price ? ' $' + qs[i].price : ' to be priced'); })) + '. ' : total && !z1.cat ? z1.size + ' dog $' + (z1.price - (z1.addon ? 15 : 0)) + (z1.addon ? ', doodle coat $15. ' : '. ') : '') + 'Scott confirms the price before you book.';
   }
