@@ -10,6 +10,11 @@
 body{margin:0}
 a{color:#10262a}a:hover{color:#0b5c63}
 summary::-webkit-details-marker{display:none}
+.tick{display:flex;align-items:center;gap:12px;min-height:56px;box-sizing:border-box;padding:10px 14px;border:2px solid #7d9a9d;border-radius:8px;cursor:pointer;background:#ffffff}
+.tick input{width:22px;height:22px;margin:0;flex:none;accent-color:#0f7b86}
+.tick:has(input:checked){border-color:#0f7b86;background:#d9eeef}
+.tick:has(input:focus-visible){outline:3px solid #f5a623;outline-offset:2px}
+.link{background:none;border:0;padding:0;min-height:44px;font:inherit;font-weight:800;color:#10262a;text-decoration:underline;text-underline-offset:4px;cursor:pointer;text-align:left}
 </style>
 </head>
 <body data-page="About">
@@ -54,6 +59,6 @@ summary::-webkit-details-marker{display:none}
 </nav>
 </div>
 
-<script src="app.js"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>

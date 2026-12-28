@@ -10,41 +10,39 @@
 body{margin:0}
 a{color:#10262a}a:hover{color:#0b5c63}
 summary::-webkit-details-marker{display:none}
+.tick{display:flex;align-items:center;gap:12px;min-height:56px;box-sizing:border-box;padding:10px 14px;border:2px solid #7d9a9d;border-radius:8px;cursor:pointer;background:#ffffff}
+.tick input{width:22px;height:22px;margin:0;flex:none;accent-color:#0f7b86}
+.tick:has(input:checked){border-color:#0f7b86;background:#d9eeef}
+.tick:has(input:focus-visible){outline:3px solid #f5a623;outline-offset:2px}
+.link{background:none;border:0;padding:0;min-height:44px;font:inherit;font-weight:800;color:#10262a;text-decoration:underline;text-underline-offset:4px;cursor:pointer;text-align:left}
 </style>
 </head>
 <body data-page="Review">
 
 
-<div style="max-width: 480px; min-height: 0; margin: 0 auto; background: #ffffff; color: #10262a; font-family: Figtree, system-ui, sans-serif; font-size: 17px; line-height: 1.5; display: flex; flex-direction: column"><header style="background: #10262a; color: #ffffff; padding: 16px 20px"><div style="font-weight: 600">New request, example data</div><h1 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 34px; line-height: 1.05">Biscuit</h1></header>
+<div style="max-width: 480px; min-height: 0; margin: 0 auto; background: #ffffff; color: #10262a; font-family: Figtree, system-ui, sans-serif; font-size: 17px; line-height: 1.5; display: flex; flex-direction: column"><header style="background: #10262a; color: #ffffff; padding: 16px 20px"><div id="r-tag" style="font-weight: 600">New request, example data</div><h1 id="r-pet" style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 34px; line-height: 1.05">Biscuit</h1></header>
 <section style="padding: 20px; display: flex; flex-direction: column; gap: 12px">
-<img src="img/dood1.jpg" alt="Tan doodle with a thick curly coat, before grooming" style="display: block; width: 100%; object-fit: cover; height: 230px; border-radius: 8px; object-position: 80% 45%">
-<p style="margin: 0"><strong>Jane Smith</strong>, (845) 555-0100<br>12 Example St, Beacon</p>
-<p style="margin: 0; padding: 12px 14px; background: #d9eeef; border-radius: 8px">"Mondays or Wednesdays are best, in the afternoons"</p>
-<p style="margin: 0"><strong>Notes:</strong> last groomed 4 months ago, hates the dryer</p>
+<div id="r-photo"><img src="img/dood1.jpg" alt="Tan doodle with a thick curly coat, before grooming" style="display: block; width: 100%; object-fit: cover; height: 230px; border-radius: 8px; object-position: 80% 45%"></div>
+<p style="margin: 0"><strong id="r-name"></strong><br><span id="r-phone"></span><br><span id="r-addr"></span></p>
+<p style="margin: 0"><strong>Notes:</strong> <span id="r-notes"></span></p>
 </section>
-<section style="padding: 4px 20px 20px; display: flex; flex-direction: column; gap: 10px">
+<section style="background: #d9eeef; padding: 24px 20px; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 24px; line-height: 1.15">Pick one of their times</h2>
+<p id="r-pref" style="margin: 0"></p>
+<div id="r-slots" style="display: flex; flex-direction: column; gap: 8px"></div>
+<div id="r-day" style="padding-top: 8px"></div>
+</section>
+<section style="padding: 24px 20px 20px; display: flex; flex-direction: column; gap: 10px">
 <h2 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 24px; line-height: 1.15">Check the details</h2>
-<div style="display: grid; grid-template-columns: 92px minmax(0, 1fr); align-items: center; gap: 10px"><label for="e1" style="font-weight: 800">Breed</label><input id="e1" value="Goldendoodle" style="box-sizing: border-box; width: 100%; min-height: 56px; padding: 12px 14px; border: 2px solid #7d9a9d; border-radius: 8px; background: #ffffff; color: #10262a; font: inherit; font-size: 18px; min-height: 48px; padding: 8px 12px; font-size: 17px"></div><div style="display: grid; grid-template-columns: 92px minmax(0, 1fr); align-items: center; gap: 10px"><label for="e2" style="font-weight: 800">Weight</label><input id="e2" value="45 lbs" style="box-sizing: border-box; width: 100%; min-height: 56px; padding: 12px 14px; border: 2px solid #7d9a9d; border-radius: 8px; background: #ffffff; color: #10262a; font: inherit; font-size: 18px; min-height: 48px; padding: 8px 12px; font-size: 17px"></div><div style="display: grid; grid-template-columns: 92px minmax(0, 1fr); align-items: center; gap: 10px"><label for="e3" style="font-weight: 800">Age</label><input id="e3" value="3 years" style="box-sizing: border-box; width: 100%; min-height: 56px; padding: 12px 14px; border: 2px solid #7d9a9d; border-radius: 8px; background: #ffffff; color: #10262a; font: inherit; font-size: 18px; min-height: 48px; padding: 8px 12px; font-size: 17px"></div><div style="display: grid; grid-template-columns: 92px minmax(0, 1fr); align-items: center; gap: 10px"><label for="e4" style="font-weight: 800">Service</label><input id="e4" value="Full groom, Large" style="box-sizing: border-box; width: 100%; min-height: 56px; padding: 12px 14px; border: 2px solid #7d9a9d; border-radius: 8px; background: #ffffff; color: #10262a; font: inherit; font-size: 18px; min-height: 48px; padding: 8px 12px; font-size: 17px"></div><div style="display: grid; grid-template-columns: 92px minmax(0, 1fr); align-items: center; gap: 10px"><label for="e5" style="font-weight: 800">Add-ons</label><input id="e5" value="Doodle coat, $15" style="box-sizing: border-box; width: 100%; min-height: 56px; padding: 12px 14px; border: 2px solid #7d9a9d; border-radius: 8px; background: #ffffff; color: #10262a; font: inherit; font-size: 18px; min-height: 48px; padding: 8px 12px; font-size: 17px"></div><div style="display: grid; grid-template-columns: 92px minmax(0, 1fr); align-items: center; gap: 10px"><label for="e6" style="font-weight: 800">Price</label><input id="e6" value="$165" style="box-sizing: border-box; width: 100%; min-height: 56px; padding: 12px 14px; border: 2px solid #7d9a9d; border-radius: 8px; background: #ffffff; color: #10262a; font: inherit; font-size: 18px; min-height: 48px; padding: 8px 12px; font-size: 17px"></div>
+<div style="display: grid; grid-template-columns: 92px minmax(0, 1fr); align-items: center; gap: 10px"><label for="e1" style="font-weight: 800">Breed</label><input id="e1" value="" style="box-sizing: border-box; width: 100%; min-height: 56px; padding: 12px 14px; border: 2px solid #7d9a9d; border-radius: 8px; background: #ffffff; color: #10262a; font: inherit; font-size: 18px; min-height: 48px; padding: 8px 12px; font-size: 17px"></div><div style="display: grid; grid-template-columns: 92px minmax(0, 1fr); align-items: center; gap: 10px"><label for="e2" style="font-weight: 800">Weight</label><input id="e2" value="" style="box-sizing: border-box; width: 100%; min-height: 56px; padding: 12px 14px; border: 2px solid #7d9a9d; border-radius: 8px; background: #ffffff; color: #10262a; font: inherit; font-size: 18px; min-height: 48px; padding: 8px 12px; font-size: 17px"></div><div style="display: grid; grid-template-columns: 92px minmax(0, 1fr); align-items: center; gap: 10px"><label for="e3" style="font-weight: 800">Age</label><input id="e3" value="" style="box-sizing: border-box; width: 100%; min-height: 56px; padding: 12px 14px; border: 2px solid #7d9a9d; border-radius: 8px; background: #ffffff; color: #10262a; font: inherit; font-size: 18px; min-height: 48px; padding: 8px 12px; font-size: 17px"></div><div style="display: grid; grid-template-columns: 92px minmax(0, 1fr); align-items: center; gap: 10px"><label for="e4" style="font-weight: 800">Service</label><input id="e4" value="" style="box-sizing: border-box; width: 100%; min-height: 56px; padding: 12px 14px; border: 2px solid #7d9a9d; border-radius: 8px; background: #ffffff; color: #10262a; font: inherit; font-size: 18px; min-height: 48px; padding: 8px 12px; font-size: 17px"></div><div style="display: grid; grid-template-columns: 92px minmax(0, 1fr); align-items: center; gap: 10px"><label for="e5" style="font-weight: 800">Add-ons</label><input id="e5" value="" style="box-sizing: border-box; width: 100%; min-height: 56px; padding: 12px 14px; border: 2px solid #7d9a9d; border-radius: 8px; background: #ffffff; color: #10262a; font: inherit; font-size: 18px; min-height: 48px; padding: 8px 12px; font-size: 17px"></div><div style="display: grid; grid-template-columns: 92px minmax(0, 1fr); align-items: center; gap: 10px"><label for="e6" style="font-weight: 800">Price</label><input id="e6" value="" style="box-sizing: border-box; width: 100%; min-height: 56px; padding: 12px 14px; border: 2px solid #7d9a9d; border-radius: 8px; background: #ffffff; color: #10262a; font: inherit; font-size: 18px; min-height: 48px; padding: 8px 12px; font-size: 17px"></div>
 </section>
-<section style="background: #d9eeef; padding: 24px 20px; display: flex; flex-direction: column">
-<h2 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 24px; line-height: 1.15; padding-bottom: 4px">Monday, January 11</h2>
-<p style="margin: 0; padding-bottom: 14px">With Brittany</p>
-<div style="background: #ffffff; border: 2px solid #b9cfd1; border-radius: 8px; padding: 14px 16px"><div style="display: flex; justify-content: space-between; gap: 12px; font-weight: 800"><span>Before</span><span>11:15 to 12:45</span></div><div style="font-weight: 600">Pat Jones, Max</div><div>Full groom, Medium</div><div>8 Sample Ave, Fishkill</div></div>
-<div style="padding: 8px 16px; font-weight: 800; color: #0b5c63">16 min drive, 7.9 miles</div>
-<div style="background: #f5a623; border: 2px solid #10262a; border-radius: 8px; padding: 14px 16px"><div style="display: flex; justify-content: space-between; gap: 12px; font-weight: 800"><span>Biscuit</span><span>1:25 to 2:55</span></div><div style="font-weight: 600">Jane Smith</div><div>Full groom, Large</div><div>12 Example St, Beacon</div></div>
-<div style="padding: 8px 16px; font-weight: 800; color: #0b5c63">14 min drive, 9.5 miles</div>
-<div style="background: #ffffff; border: 2px solid #b9cfd1; border-radius: 8px; padding: 14px 16px"><div style="display: flex; justify-content: space-between; gap: 12px; font-weight: 800"><span>After</span><span>3:30 to 5:00</span></div><div style="font-weight: 600">Sam Lee, Luna</div><div>Bath, XL</div><div>40 Test Rd, Wappingers</div></div>
-<a href="review.html" style="display: flex; align-items: center; justify-content: center; min-height: 48px; margin-top: 12px; font-weight: 800">Try another time</a>
-</section>
-<section style="padding: 24px 20px 32px; display: flex; flex-direction: column; gap: 12px">
-<h2 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 24px; line-height: 1.15">1. Offer the time</h2>
-<p style="margin: 0; padding: 12px 14px; border: 2px solid #b9cfd1; border-radius: 8px">Hi Jane, it's Scott from Waggin Wheels! We can groom Biscuit Monday, Jan 11 around 1:25pm, starting at $165. Does that work?</p>
-<a href="sms:8455550100" style="display: flex; justify-content: center; align-items: center; min-height: 56px; background: #f5a623; color: #10262a; border-radius: 8px; font-weight: 800; font-size: 19px; text-decoration: none">Text Jane</a>
-<h2 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 24px; line-height: 1.15; padding-top: 14px">2. When Jane says yes</h2>
-<a href="review.html" style="display: flex; justify-content: center; align-items: center; min-height: 56px; background: #10262a; color: #ffffff; border-radius: 8px; font-weight: 800; font-size: 19px; text-decoration: none">OK go, book it in MoeGo</a>
-<a href="review.html" style="display: flex; align-items: center; justify-content: center; min-height: 44px; font-weight: 800">Decline this request</a>
+<section style="padding: 4px 20px 32px; display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 24px; line-height: 1.15">The customer will get this text</h2>
+<p id="r-text" style="margin: 0; padding: 12px 14px; border: 2px solid #b9cfd1; border-radius: 8px"></p>
+<button id="r-go" type="button" style="min-height: 60px; border: 0; border-radius: 8px; background: #f5a623; color: #10262a; font: inherit; font-weight: 800; font-size: 19px; padding: 10px 14px; cursor: pointer">OK go</button>
+<p id="r-done" role="status" hidden style="margin: 0; padding: 14px; border-radius: 8px; background: #10262a; color: #ffffff; font-weight: 600"></p>
 </section></div>
 
-<script src="app.js"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>
